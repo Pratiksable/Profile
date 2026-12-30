@@ -1,0 +1,4 @@
+node_modules
+dist
+# contains personal contact details
+Profile.pdf
