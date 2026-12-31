@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 
 /** Types and erases each phrase in turn. */
 export default function Typewriter({ phrases }: { phrases: string[] }) {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // No window while the page is pre-built, so it shows the first phrase in full
+  const still = typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [index, setIndex] = useState(0)
   const [length, setLength] = useState(0)
   const [erasing, setErasing] = useState(false)
