@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { logos } from './logos'
 import Contact from './components/Contact'
 import Projects from './components/Projects'
@@ -29,7 +29,25 @@ function SkillIcon({ name }: { name: string }) {
   )
 }
 
+/** True shortly after the page has loaded, so the 3D code never delays the text. */
+function useAfterLoad() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const start = () => { timer = window.setTimeout(() => setReady(true), 200) }
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => {
+      window.removeEventListener('load', start)
+      clearTimeout(timer)
+    }
+  }, [])
+  return ready
+}
+
 export default function App() {
+  const showScene = useAfterLoad()
+
   return (
     <>
       <nav>
@@ -45,9 +63,11 @@ export default function App() {
       <header id="top" className="hero">
         <div className="scene">
           <SceneBoundary>
-            <Suspense fallback={null}>
-              <Scene />
-            </Suspense>
+            {showScene && (
+              <Suspense fallback={null}>
+                <Scene />
+              </Suspense>
+            )}
           </SceneBoundary>
         </div>
 
@@ -129,7 +149,8 @@ export default function App() {
       </main>
 
       <footer>
-        <span>© {new Date().getFullYear()} {profile.name}</span>
+        {/* the pre-built page may carry last year */}
+        <span suppressHydrationWarning>© {new Date().getFullYear()} {profile.name}</span>
         <a href="#top">Back to top ↑</a>
       </footer>
     </>

@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
@@ -234,15 +234,35 @@ function World() {
   )
 }
 
+/** True when the browser would have to draw 3D on the processor, without a graphics chip. */
+function noGpu() {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
+  if (!gl) return true
+  // Some browsers allow the context anyway, so check the renderer's name too
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return /swiftshader|llvmpipe|software/i.test(renderer)
+}
+
 export default function Scene() {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Draw a still picture instead of animating if motion is unwanted or too costly
+  const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches || noGpu())
+  const [visible, setVisible] = useState(true)
+
+  // Stop drawing while the globe is scrolled out of view
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(document.querySelector('.scene')!)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <Canvas
       flat
       camera={{ position: [0, 0, 14], fov: 20.4 }}
-      dpr={[1, 2]}
-      frameloop={still ? 'demand' : 'always'}
+      dpr={[1, 1.5]}
+      frameloop={still ? 'demand' : visible ? 'always' : 'never'}
       eventSource={document.getElementById('root')!}
       eventPrefix="client"
       aria-hidden="true"
